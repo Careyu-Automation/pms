@@ -174,7 +174,7 @@ function dailyWorkEmail(snapshot) {
   const widths = {
     Project: { width: '140px', minWidth: '140px', wrap: true, clamp: 2 },
     Milestone: { width: '220px', minWidth: '220px', wrap: true, clamp: 3 },
-    Work: { width: '280px', minWidth: '280px', wrap: true, clamp: 3 },
+    Work: { width: '280px', minWidth: '280px', wrap: true, clamp: 10 },
     Status: { width: '110px', minWidth: '110px', nowrap: true },
     Dependencies: { width: '130px', minWidth: '130px', wrap: true, clamp: 2 },
     Start: { width: '96px', minWidth: '96px', nowrap: true },

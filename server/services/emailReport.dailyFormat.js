@@ -120,7 +120,7 @@ function workDescription(row) {
   }
   if (!main && !activityLines.length) return '—';
   if (!activityLines.length) return main;
-  const activities = activityLines.map((line) => `• ${line}`).join('\n');
+  const activities = ['Sub-activity:', ...activityLines.map((line) => `• ${line}`)].join('\n');
   return main ? `${main}\n${activities}` : activities;
 }
 

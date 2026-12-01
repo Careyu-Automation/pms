@@ -5,6 +5,19 @@ const TASK_UUID = `pms_app.app_uuid('task', COALESCE(NULLIF(record_key, ''), id:
 const UPDATE_UUID = `pms_app.app_uuid('work-update', id::text)`;
 const USER_UUID = `pms_app.app_uuid('user', user_key)`;
 
+function activitiesOf(meta) {
+  const rows = Array.isArray(meta?.activities) ? meta.activities : [];
+  return rows
+    .map((item, index) => ({
+      id: String(item?.id || ''),
+      description: String(item?.description || '').trim().slice(0, 4000),
+      hours: Math.max(0, Math.min(24, Number(item?.hours) || 0)),
+      minutes: Math.max(0, Math.min(59, Number(item?.minutes) || 0)),
+      sortOrder: index,
+    }))
+    .filter((item) => item.description);
+}
+
 function metaOf(row) {
   const meta = row.pm_comments && typeof row.pm_comments === 'object' ? row.pm_comments : {};
   const worked = Number(row.hours_worked) || 0;
@@ -21,6 +34,7 @@ function metaOf(row) {
     reasonForDelay: meta.reasonForDelay || '',
     morningWork: meta.morningWork || '',
     eveningWork: meta.eveningWork || '',
+    activities: activitiesOf(meta),
   };
 }
 
@@ -63,6 +77,7 @@ function mapRow(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     attachments: [],
+    activities: meta.activities || [],
   };
 }
 
@@ -208,6 +223,7 @@ function payload(input, user, team, projectName) {
       reasonForDelay: input.reasonForDelay || '',
       morningWork: input.morningWork || '',
       eveningWork: input.eveningWork || '',
+      activities: activitiesOf({ activities: input.activities }),
     },
   };
 }
