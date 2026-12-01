@@ -780,6 +780,8 @@ async function saveLog(client, id, input) {
 }
 
 async function syncTimeEntry(client, updateId, input) {
+  // Aiven view path stores hours on public.daily_updates; skip app time-entry table.
+  if (await updatesAreView()) return;
   const total = input.hours * 60 + input.minutes;
   const existing = await client.query('SELECT id FROM project_time_entries WHERE daily_work_update_id = $1', [updateId]);
   if (total <= 0) {

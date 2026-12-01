@@ -137,7 +137,7 @@ function blankRow(user, lookups, today) {
     priority: 'MEDIUM',
     taskId: '',
     entryKind: 'MANUAL',
-    activities: [],
+    activities: [{ id: '', description: '', hours: 0, minutes: 0 }],
   };
 }
 
@@ -216,6 +216,7 @@ function rowHasContent(row) {
     || String(row.reasonForDelay || '').trim()
     || String(row.milestone || '').trim()
     || row.deadline
+    || (row.activities || []).some((item) => String(item?.description || '').trim())
     || (row.status && row.status !== 'NOT_STARTED' && row.status !== 'IN_PROGRESS'),
   );
 }
@@ -722,13 +723,16 @@ export const WorkLog = forwardRef(function WorkLog({
               disabled={locked}
               onChange={(event) => patch(key, { task: event.target.value }, draft)}
             />
+            {(row.activities || []).length ? (
+              <span className="daily-activity-label">Sub-activity</span>
+            ) : null}
             {(row.activities || []).map((activity, activityIndex) => (
               <textarea
                 key={`${key}-activity-${activityIndex}`}
                 className="daily-cell-input daily-activity-input"
                 rows={2}
                 aria-label={`Sub-activity ${activityIndex + 1}`}
-                placeholder="Daily sub-activity"
+                placeholder="Daily sub-activity (shown in sheet + email)"
                 value={activity.description || ''}
                 disabled={locked}
                 onChange={(event) => patchActivity(key, activityIndex, { description: event.target.value }, draft)}
@@ -736,7 +740,7 @@ export const WorkLog = forwardRef(function WorkLog({
             ))}
             {!locked ? (
               <button type="button" className="daily-add-activity" onClick={() => addActivity(key, draft)} title="Add sub-activity">
-                +
+                + Sub-activity
               </button>
             ) : null}
           </div>
@@ -819,6 +823,16 @@ export const WorkLog = forwardRef(function WorkLog({
                   return;
                 }
                 setEditingKeys((current) => ({ ...current, [key]: true }));
+                // Surface a sub-activity slot while editing without marking the row dirty yet.
+                if (!(row.activities || []).length) {
+                  setEdits((current) => ({
+                    ...current,
+                    [key]: {
+                      ...(current[key] || {}),
+                      activities: [{ id: '', description: '', hours: 0, minutes: 0 }],
+                    },
+                  }));
+                }
                 setNotice('');
                 requestAnimationFrame(() => focusAt(rowIndex, canAssign ? 2 : 1));
               }}

@@ -1385,17 +1385,27 @@
   display: grid;
   gap: 0.35rem;
 }
+.daily-activity-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--primary, #1d4f91) 75%, #334);
+  text-transform: uppercase;
+}
 .daily-activity-input {
   border-left: 3px solid color-mix(in srgb, var(--primary, #1d4f91) 35%, #fff);
 }
 .daily-add-activity {
-  width: 1.6rem;
-  height: 1.6rem;
+  justify-self: start;
+  min-height: 1.6rem;
+  padding: 0.15rem 0.55rem;
   border-radius: 999px;
   border: 1px solid var(--border, #d5dde8);
   background: #fff;
   cursor: pointer;
-  line-height: 1;
+  line-height: 1.2;
+  font-size: 0.75rem;
+  color: var(--primary, #1d4f91);
 }
 
 .daily-sheet .col-milestone { width: 9rem; min-width: 8rem; }

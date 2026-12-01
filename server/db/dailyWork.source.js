@@ -202,7 +202,9 @@ async function resolveTaskKey(client, taskId) {
   return result.rows[0]?.key || '';
 }
 
-function payload(input, user, team, projectName) {
+function payload(input, user, team, projectName, existingComments = {}) {
+  const prior = existingComments && typeof existingComments === 'object' ? existingComments : {};
+  const hasActivities = Object.prototype.hasOwnProperty.call(input, 'activities');
   return {
     userKey: user?.user_key || null,
     userName: user?.name || '',
@@ -211,19 +213,22 @@ function payload(input, user, team, projectName) {
     teamName: team?.name || '',
     projectName,
     comments: {
-      priority: input.priority || 'MEDIUM',
-      productId: input.productId || '',
-      productName: input.productName || '',
+      priority: input.priority || prior.priority || 'MEDIUM',
+      productId: input.productId || prior.productId || '',
+      productName: input.productName || prior.productName || '',
       minutes: input.minutes || 0,
       hours: input.hours || 0,
-      dependencyType: input.dependencyType || '',
-      startDate: input.startDate || '',
-      deadline: input.deadline || '',
-      milestone: input.milestone || '',
-      reasonForDelay: input.reasonForDelay || '',
-      morningWork: input.morningWork || '',
-      eveningWork: input.eveningWork || '',
-      activities: activitiesOf({ activities: input.activities }),
+      dependencyType: input.dependencyType || prior.dependencyType || '',
+      startDate: input.startDate || prior.startDate || '',
+      deadline: input.deadline || prior.deadline || '',
+      milestone: input.milestone || prior.milestone || '',
+      reasonForDelay: input.reasonForDelay || prior.reasonForDelay || '',
+      morningWork: input.morningWork || prior.morningWork || '',
+      eveningWork: input.eveningWork || prior.eveningWork || '',
+      // Always persist activities on the Aiven view path (no daily_work_activities table).
+      activities: hasActivities
+        ? activitiesOf({ activities: input.activities })
+        : activitiesOf({ activities: prior.activities }),
     },
   };
 }
@@ -248,7 +253,7 @@ async function insert(client, input) {
   const team = await resolveTeam(client, input.teamId);
   const projectName = input.projectName || await resolveProjectName(client, input.projectId);
   const taskKey = await resolveTaskKey(client, input.taskId);
-  const packed = payload(input, user, team, projectName);
+  const packed = payload(input, user, team, projectName, {});
   if (taskKey) {
     const existing = await existingUpdate(client, packed.userKey, taskKey, input.updateDate, input.period);
     if (existing) {
@@ -294,7 +299,12 @@ async function save(client, id, input) {
   const team = await resolveTeam(client, input.teamId);
   const projectName = input.projectName || await resolveProjectName(client, input.projectId);
   const taskKey = await resolveTaskKey(client, input.taskId);
-  const packed = payload(input, user, team, projectName);
+  const existing = await client.query(
+    `SELECT pm_comments FROM public.daily_updates WHERE ${UPDATE_UUID} = $1 LIMIT 1`,
+    [id],
+  );
+  const priorComments = existing.rows[0]?.pm_comments;
+  const packed = payload(input, user, team, projectName, priorComments);
   let result;
   try {
     result = await client.query(
